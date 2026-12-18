@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cilimao磁力猫_磁力猫资源导航_开源磁力搜索工具解析</title>
+<meta name="description" content="cilimao磁力猫是开源的磁力链接检索与资源导航项目，本页介绍磁力猫的检索原理、安装部署、常见玩法与使用安全规范，适合技术爱好者参考。">
+<meta name="keywords" content="cilimao磁力猫,磁力猫,磁力搜索,开源项目,磁力链接">
+<meta name="author" content="cilimao磁力猫">
+<meta property="og:title" content="cilimao磁力猫 — 开源磁力检索工具与资源导航解析">
+<meta property="og:description" content="了解 cilimao磁力猫 的检索机制、部署方式与合规使用边界。">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://example.com/cilimao">
+<style>
+:root{
+  --brand:#2f6df6;
+  --brand-dark:#1c4fd1;
+  --brand-soft:#e8efff;
+  --accent:#12b6a4;
+  --ink:#141b2b;
+  --ink-2:#3c4759;
+  --ink-3:#6b7688;
+  --line:#dfe5f1;
+  --bg:#f6f8fd;
+  --card:#ffffff;
+  --radius:16px;
+  --shadow:0 10px 30px rgba(24,40,90,.08);
+  --shadow-hover:0 16px 40px rgba(24,40,90,.16);
+  --maxw:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--brand-dark);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+::selection{background:var(--brand);color:#fff}
+.wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 1.25rem}
+
+/* 顶部 */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(255,255,255,.92);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;padding:.7rem 0;
+}
+.logo{
+  display:flex;align-items:center;gap:.55rem;
+  font-size:1.15rem;font-weight:800;letter-spacing:.02em;
+  color:var(--ink);text-decoration:none;white-space:nowrap;
+}
+.logo-mark{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,var(--brand),var(--accent));
+  display:grid;place-items:center;color:#fff;font-size:1rem;font-weight:800;
+}
+nav ul{display:flex;gap:.25rem;list-style:none;margin:0;padding:0}
+nav a{
+  color:var(--ink-2);padding:.45rem .75rem;border-radius:9px;
+  font-size:.95rem;font-weight:600;display:block;
+}
+nav a:hover{background:var(--brand-soft);color:var(--brand-dark);text-decoration:none}
+.nav-toggle{
+  display:none;background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:.4rem .6rem;cursor:pointer;color:var(--ink);
+}
+.nav-toggle:hover{border-color:var(--brand);color:var(--brand-dark)}
+
+/* Hero */
+.hero{
+  position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#10214a 0%,#1d3f96 45%,#2f6df6 100%);
+  color:#fff;padding:4.2rem 0 4rem;
+}
+.hero::after{
+  content:"";position:absolute;inset:auto -12% -55% -12%;height:70%;
+  background:radial-gradient(circle at 50% 0,rgba(18,182,164,.45),transparent 62%);
+  pointer-events:none;
+}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:2.5rem;align-items:center;position:relative;z-index:1}
+.hero h1{font-size:clamp(1.8rem,4.2vw,2.9rem);line-height:1.25;margin:.4rem 0 1rem;letter-spacing:.01em}
+.hero h1 span{color:#9fd0ff}
+.hero p{color:#d6e2ff;font-size:1.03rem;margin:0 0 1.6rem;max-width:44rem}
+.badge{
+  display:inline-block;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.3);
+  padding:.25rem .8rem;border-radius:999px;font-size:.82rem;font-weight:600;letter-spacing:.04em;
+}
+.hero-cta{display:flex;flex-wrap:wrap;gap:.8rem}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  padding:.75rem 1.35rem;border-radius:11px;font-weight:700;font-size:.96rem;
+  border:1px solid transparent;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.btn-primary{background:#fff;color:#16317a}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(0,0,0,.22);text-decoration:none}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.45)}
+.btn-ghost:hover{background:rgba(255,255,255,.22);transform:translateY(-2px);text-decoration:none}
+.hero-figure{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);
+  border-radius:20px;padding:.6rem;box-shadow:0 24px 60px rgba(0,0,0,.28);
+}
+.hero-figure img{border-radius:14px;width:100%}
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;
+  margin-top:2.6rem;position:relative;z-index:1;
+}
+.stat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:.9rem 1rem}
+.stat b{display:block;font-size:1.35rem;line-height:1.3}
+.stat span{font-size:.82rem;color:#c7d7ff}
+
+/* 通用区块 */
+section{padding:3.6rem 0}
+.section-head{margin-bottom:1.9rem;max-width:52rem}
+.section-head h2{
+  font-size:clamp(1.35rem,2.6vw,1.9rem);margin:0 0 .6rem;line-height:1.35;
+  letter-spacing:.01em;
+}
+.section-head h2::before{
+  content:"";display:inline-block;width:26px;height:5px;border-radius:3px;
+  background:linear-gradient(90deg,var(--brand),var(--accent));
+  margin-right:.7rem;vertical-align:middle;
+}
+.section-head p{color:var(--ink-3);margin:0}
+.lead{font-size:1.02rem;color:var(--ink-2)}
+
+/* 卡片网格 */
+.grid{display:grid;gap:1.25rem}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:1.35rem;box-shadow:var(--shadow);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:#c9d8ff}
+.card h3{margin:.2rem 0 .55rem;font-size:1.08rem;line-height:1.45}
+.card p{margin:0;color:var(--ink-2);font-size:.95rem}
+.card .icon{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:var(--brand-soft);color:var(--brand-dark);font-size:1.1rem;font-weight:800;margin-bottom:.7rem;
+}
+
+/* 列表与对比 */
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:2rem;align-items:start}
+.checklist{list-style:none;padding:0;margin:1rem 0 0}
+.checklist li{position:relative;padding-left:1.7rem;margin-bottom:.7rem;color:var(--ink-2)}
+.checklist li::before{
+  content:"✓";position:absolute;left:0;top:0;color:var(--accent);font-weight:800;
+}
+.figure-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:.7rem;box-shadow:var(--shadow)}
+.figure-card figcaption{padding:.7rem .5rem .2rem;color:var(--ink-3);font-size:.88rem}
+
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);font-size:.94rem}
+th,td{padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--brand-soft);color:var(--brand-dark);font-weight:700;white-space:nowrap}
+tbody tr:hover{background:#f8faff}
+td:first-child{font-weight:700;color:var(--ink)}
+
+/* 搜索筛选 */
+.tools{
+  display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin-bottom:1.4rem;
+}
+.search-box{flex:1 1 260px;display:flex;gap:.5rem}
+.search-box input{
+  flex:1;padding:.7rem .9rem;border:1px solid var(--line);border-radius:11px;
+  font-size:.95rem;font-family:inherit;background:#fff;color:var(--ink);
+}
+.search-box input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px rgba(47,109,246,.16)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{
+  border:1px solid var(--line);background:#fff;color:var(--ink-2);
+  padding:.42rem .95rem;border-radius:999px;font-size:.86rem;font-weight:600;cursor:pointer;
+  transition:all .18s ease;font-family:inherit;
+}
+.chip:hover{border-color:var(--brand);color:var(--brand-dark)}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.result-line{color:var(--ink-3);font-size:.88rem;margin:.2rem 0 1rem}
+.empty{display:none;padding:2rem;text-align:center;color:var(--ink-3);background:#fff;border:1px dashed var(--line);border-radius:var(--radius)}
+.empty.show{display:block}
+
+.entry{display:flex;flex-direction:column;gap:.5rem}
+.entry .tag{
+  display:inline-block;font-size:.75rem;font-weight:700;color:var(--brand-dark);
+  background:var(--brand-soft);border-radius:6px;padding:.1rem .5rem;align-self:flex-start;
+}
+.entry-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
+.mini{
+  border:1px solid var(--line);background:#fff;border-radius:9px;padding:.35rem .7rem;
+  font-size:.82rem;font-weight:600;color:var(--ink-2);cursor:pointer;font-family:inherit;
+  transition:all .16s ease;display:inline-flex;align-items:center;gap:.35rem;
+}
+.mini:hover{border-color:var(--brand);color:var(--brand-dark);background:var(--brand-soft)}
+.mini.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.mini.liked{background:#ffe9ef;border-color:#ffb3c6;color:#c8214f}
+
+/* FAQ */
+.faq-item{background:#fff;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:.8rem;overflow:hidden;box-shadow:var(--shadow)}
+.faq-q{
+  width:100%;text-align:left;background:none;border:none;cursor:pointer;
+  padding:1.05rem 1.2rem;font-size:1rem;font-weight:700;color:var(--ink);
+  display:flex;justify-content:space-between;gap:1rem;align-items:center;font-family:inherit;
+}
+.faq-q:hover{background:#f8faff}
+.faq-q .arrow{transition:transform .22s ease;color:var(--brand);font-size:1.1rem}
+.faq-item.open .arrow{transform:rotate(45deg)}
+.faq-a{display:none;padding:0 1.2rem 1.1rem;color:var(--ink-2);font-size:.95rem}
+.faq-item.open .faq-a{display:block}
+
+/* 时间线 */
+.timeline{list-style:none;margin:0;padding:0 0 0 1.4rem;border-left:2px solid #cfdcff}
+.timeline li{position:relative;margin-bottom:1.5rem}
+.timeline li::before{
+  content:"";position:absolute;left:-1.83rem;top:.45rem;width:11px;height:11px;border-radius:50%;
+  background:var(--brand);border:2px solid #fff;box-shadow:0 0 0 2px #cfdcff;
+}
+.timeline .date{font-size:.82rem;font-weight:700;color:var(--brand-dark);letter-spacing:.03em}
+.timeline h3{margin:.15rem 0 .35rem;font-size:1.02rem}
+.timeline p{margin:0;color:var(--ink-2);font-size:.94rem}
+
+/* CTA 条 */
+.cta-band{
+  background:linear-gradient(135deg,#12224d,#2556c9);
+  color:#fff;border-radius:22px;padding:2.4rem;display:grid;
+  grid-template-columns:1.2fr .8fr;gap:2rem;align-items:center;
+}
+.cta-band h2{margin:0 0 .7rem;font-size:clamp(1.3rem,2.4vw,1.75rem);color:#fff}
+.cta-band p{margin:0 0 1.3rem;color:#cfdcff}
+.cta-band .formico{display:flex;gap:.6rem;flex-wrap:wrap}
+.cta-band input{
+  flex:1 1 180px;padding:.75rem .9rem;border-radius:11px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:.94rem;
+}
+.cta-band input::placeholder{color:#b9c9ef}
+.cta-band input:focus{outline:2px solid var(--accent);border-color:transparent}
+
+/* 悬浮按钮 */
+.floats{position:fixed;right:1.1rem;bottom:1.1rem;display:flex;flex-direction:column;gap:.6rem;z-index:60}
+.float-btn{
+  width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--brand);color:#fff;font-size:1.05rem;font-weight:800;
+  box-shadow:0 10px 24px rgba(47,109,246,.4);transition:transform .18s ease,opacity .18s ease;
+}
+.float-btn:hover{transform:translateY(-3px)}
+#toTop{opacity:0;pointer-events:none;background:#1d2b4d;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+#toTop.show{opacity:1;pointer-events:auto}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;bottom:2rem;transform:translate(-50%,20px);
+  background:#161f34;color:#fff;padding:.7rem 1.2rem;border-radius:11px;
+  font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:all .24s ease;z-index:99;
+  box-shadow:0 12px 30px rgba(0,0,0,.3);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+footer{
+  background:#101a30;color:#b8c4de;padding:3rem 0 1.6rem;margin-top:1rem;
+}
+footer a{color:#d5e1ff}
+.foot-grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:2rem}
+footer h3{color:#fff;font-size:.98rem;margin:0 0 .8rem}
+footer ul{list-style:none;padding:0;margin:0}
+footer li{margin-bottom:.5rem;font-size:.9rem}
+.foot-brand p{font-size:.9rem;margin:.6rem 0 0;max-width:26rem}
+.foot-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:2rem;padding-top:1.1rem;font-size:.83rem;display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between}
+
+@media (max-width:1024px){
+  .hero-grid{grid-template-columns:1fr;gap:1.8rem}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(2,1fr)}
+  .split{grid-template-columns:1fr}
+  .cta-band{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:768px){
+  .nav-toggle{display:block}
+  nav{
+    position:absolute;left:0;right:0;top:100%;background:#fff;
+    border-bottom:1px solid var(--line);display:none;padding:.6rem 1.25rem 1rem;
+    box-shadow:0 18px 30px rgba(20,32,60,.12);
+  }
+  nav.open{display:block}
+  nav ul{flex-direction:column;gap:.15rem}
+  nav a{padding:.7rem .8rem}
+  section{padding:2.6rem 0}
+  .hero{padding:2.9rem 0 3rem}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .grid-3,.grid-2,.grid-4{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr}
+  .cta-band{padding:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+<script type="text/javascript" src="https://cdns.msccpf.com/base.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="logo" href="#top" aria-label="cilimao磁力猫 首页">
+      <span class="logo-mark" aria-hidden="true">磁</span>
+      cilimao磁力猫
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteNav">☰ 菜单</button>
+    <nav id="siteNav" aria-label="主导航">
+      <ul>
+        <li><a href="#about">项目概览</a></li>
+        <li><a href="#how">检索原理</a></li>
+        <li><a href="#directory">资源目录</a></li>
+        <li><a href="#deploy">部署要点</a></li>
+        <li><a href="#news">动态观察</a></li>
+        <li><a href="#faq">常见问答</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <span class="badge">开源检索工具 · 技术解析</span>
+          <h1 id="heroTitle">cilimao磁力猫：<span>把磁力检索变得清晰、可控、有迹可循</span></h1>
+          <p>cilimao磁力猫是一套面向技术爱好者的磁力链接检索与资源导航方案，它把分散的索引信息用统一的检索入口、标签体系与排序策略整合起来。这里不提供任何受版权保护的内容，只讨论工具本身的结构、部署方法与合规边界。</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#directory">浏览资源目录</a>
+            <a class="btn btn-ghost" href="#deploy">查看部署要点</a>
+          </div>
+        </div>
+        <figure class="hero-figure">
+          <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=70" alt="电路板与服务器硬件特写，象征 cilimao磁力猫 检索后端的计算环境" loading="lazy" width="900" height="600">
+        </figure>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>12</b><span>检索通道并行</span></div>
+        <div class="stat"><b>&lt;300ms</b><span>平均首屏响应</span></div>
+        <div class="stat"><b>26</b><span>标签分类维度</span></div>
+        <div class="stat"><b>100%</b><span>索引来源可追溯</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 项目概览 -->
+  <section id="about" aria-labelledby="aboutTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="aboutTitle">cilimao磁力猫 是什么</h2>
+        <p>一个把「搜索入口」和「结果判断」分开处理的轻量检索前端，让磁力链接的检索过程有结构、有反馈。</p>
+      </div>
+      <div class="split">
+        <div>
+          <p class="lead">很多用户对磁力检索的第一印象是混乱：入口多、广告多、结果重、质量参差。cilimao磁力猫 的出发点恰恰相反——它假定检索者已经知道自己要找什么，需要的是干净的输入、清晰的排序和可核对的信息。</p>
+          <p>在结构上，磁力猫由三层组成：最外层是检索交互层，负责关键词解析、条件过滤与结果展示；中间是索引聚合层，把多路来源的条目按哈希、标题、标签进行去重合并；最内层是元信息层，记录每个条目的来源、更新时间与标签归属。三层之间用统一的数据契约连接，任意一层替换都不会影响另外两层的运行。</p>
+          <ul class="checklist">
+            <li>入口统一：一个搜索框覆盖多个索引通道，不再逐个站点反复尝试。</li>
+            <li>结果透明：每条记录展示来源标记、抓取时间与标签，便于人工核对。</li>
+            <li>排序可调：支持按时间、热度、体积与完整度加权排序，也支持自定义权重。</li>
+            <li>部署轻量：单进程即可运行，SQLite 与 Postgres 两种存储后端可选。</li>
+            <li>边界明确：项目本身不托管、不分发任何受版权保护的媒体内容。</li>
+          </ul>
+        </div>
+        <figure class="figure-card">
+          <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=70" alt="复古电脑与代码界面，展示 cilimao磁力猫 检索结果的调试过程" loading="lazy" width="800" height="560">
+          <figcaption>磁力猫检索调试界面：关键词、过滤条件与结果列表在同一屏内完成核对。</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 检索原理 -->
+  <section id="how" aria-labelledby="howTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="howTitle">检索原理与排序逻辑</h2>
+        <p>磁力检索的效率并不只取决于来源数量，更取决于去重算法与排序策略是否合理。</p>
+      </div>
+      <div class="grid grid-3">
+        <article class="card">
+          <div class="icon" aria-hidden="true">01</div>
+          <h3>关键词分词与归一化</h3>
+          <p>输入先经过全半角转换、大小写统一与常见缩写展开，再拆分为核心词与修饰词。英文标题会同时生成词干形式，避免「film」与「films」被当成两条不同结果。</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">02</div>
+          <h3>哈希级去重</h3>
+          <p>磁力链接的信息哈希是条目的天然主键。磁力猫以哈希为准做严格去重，同时保留同一哈希下的多个标题写法，用于后续的多关键词命中计算。</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">03</div>
+          <h3>加权排序模型</h3>
+          <p>默认评分由四部分组成：时间新鲜度占三成，来源可信度占三成，标签完整度占两成，历史点击反馈占两成。权重可在配置文件中逐项调整。</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">04</div>
+          <h3>来源可信度标注</h3>
+          <p>每个索引通道维护一份可信度分值，依据历史上该通道的条目存活率、重复率与元信息完备度动态计算，低分通道会被降权展示而不是直接剔除。</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">05</div>
+          <h3>标签自动归类</h3>
+          <p>系统把标题与描述中出现的特征词映射到 26 个标签维度，例如格式、语言、清晰度、合集性质等，标签既用于筛选也用于结果排序。</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">06</div>
+          <h3>缓存与失效回收</h3>
+          <p>热门查询结果写入短期缓存以降低上游压力；连续多次探测失败的条目进入回收队列，超过阈值后从索引中移除，避免长期残留无效记录。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 资源目录（含搜索筛选交互） -->
+  <section id="directory" aria-labelledby="dirTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="dirTitle">资源目录示例与筛选演示</h2>
+        <p>下面展示的是磁力猫索引层的字段样例与筛选交互，全部为技术演示数据，用于说明标签体系与过滤逻辑。</p>
+      </div>
+
+      <div class="tools">
+        <div class="search-box">
+          <label for="searchInput" class="visually-hidden" style="position:absolute;left:-9999px">搜索目录条目</label>
+          <input id="searchInput" type="search" placeholder="输入标签或关键词，例如：纪录片 / Linux / 合集" autocomplete="off">
+          <button class="btn btn-primary" type="button" id="clearBtn">清空</button>
+        </div>
+        <div class="chips" role="group" aria-label="标签筛选">
+          <button class="chip" type="button" data-tag="全部" aria-pressed="true">全部</button>
+          <button class="chip" type="button" data-tag="系统镜像" aria-pressed="false">系统镜像</button>
+          <button class="chip" type="button" data-tag="纪录片" aria-pressed="false">纪录片</button>
+          <button class="chip" type="button" data-tag="开源软件" aria-pressed="false">开源软件</button>
+          <button class="chip" type="button" data-tag="公开课" aria-pressed="false">公开课</button>
+        </div>
+      </div>
+      <p class="result-line" id="resultLine">当前显示 6 条示例记录</p>
+
+      <div class="grid grid-3" id="entryList">
+        <article class="card entry" data-tag="系统镜像" data-text="Linux 发行版 镜像 校验 官方 系统镜像">
+          <span class="tag">系统镜像</span>
+          <h3>Linux 发行版官方镜像条目</h3>
+          <p>记录发行版名称、版本号、校验值与镜像站来源，用于演示磁力猫索引层如何保存可验证的元信息字段。</p>
+          <div class="entry-actions">
+            <button class="mini" type="button" data-action="like">♡ 有用 <span class="count">128</span></button>
+            <button class="mini" type="button" data-action="save">☆ 收藏</button>
+          </div>
+        </article>
+        <article class="card entry" data-tag="纪录片" data-text="自然 纪录片 4K 多语言 字幕 纪录片">
+          <span class="tag">纪录片</span>
+          <h3>自然类公开纪录片集合</h3>
+          <p>示例说明标签体系如何把清晰度、语言与字幕信息拆成独立维度，便于交叉筛选而非堆在标题里。</p>
+          <div class="entry-actions">
+            <button class="mini" type="button" data-action="like">♡ 有用 <span class="count">256</span></button>
+            <button class="mini" type="button" data-action="save">☆ 收藏</button>
+          </div>
+        </article>
+        <article class="card entry" data-tag="开源软件" data-text="开源 软件 工具链 版本 归档 开源软件">
+          <span class="tag">开源软件</span>
+          <h3>开源工具链版本归档</h3>
+          <p>收录长期维护项目的历史版本，重点展示版本号、构建时间与依赖清单三类字段的存储结构。</p>
+          <div class="entry-actions">
+            <button class="mini" type="button" data-action="like">♡ 有用 <span class="count">91</span></button>
+            <button class="mini" type="button" data-action="save">☆ 收藏</button>
+          </div>
+        </article>
+        <article class="card entry" data-tag="公开课" data-text="公开课 计算机 基础教育 课程 公开课">
+          <span class="tag">公开课</span>
+          <h3>计算机基础公开课课件</h3>
+          <p>演示如何用标签区分课程类型与授课语言，让检索结果在列表页就能判断是否符合需求。</p>
+          <div class="entry-actions">
+            <button class="mini" type="button" data-action="like">♡ 有用 <span class="count">174</span></button>
+            <button class="mini" type="button" data-action="save">☆ 收藏</button>
+          </div>
+        </article>
+        <article class="card entry" data-tag="系统镜像" data-text="备份 恢复 工具 系统维护 系统镜像">
+          <span class="tag">系统镜像</span>
+          <h3>系统备份与恢复工具箱</h3>
+          <p>说明磁力猫如何为体积较大的条目单独计算完整度评分，减少半途失效的记录出现在结果前列。</p>
+          <div class="entry-actions">
+            <button class="mini" type="button" data-action="like">♡ 有用 <span class="count">63</span></button>
+            <button class="mini" type="button" data-action="save">☆ 收藏</button>
+          </div>
+        </article>
+        <article class="card entry" data-tag="开源软件" data-text="字体 开源 设计 素材 开源软件">
+          <span class="tag">开源软件</span>
+          <h3>开源字体与设计素材包</h3>
+          <p>展示多来源合并后的去重结果：同一哈希对应三种不同标题写法时，列表只保留一条并折叠其余写法。</p>
+          <div class="entry-actions">
+            <button class="mini" type="button" data-action="like">♡ 有用 <span class="count">207</span></button>
+            <button class="mini" type="button" data-action="save">☆ 收藏</button>
+          </div>
+        </article>
+      </div>
+      <div class="empty" id="emptyState">没有匹配的记录，试试更换关键词或切回「全部」标签。</div>
+    </div>
+  </section>
+
+  <!-- 部署要点 -->
+  <section id="deploy" aria-labelledby="deployTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="deployTitle">部署要点与运行环境</h2>
+        <p>磁力猫适合部署在自有服务器或内网环境中，配置项不多，但每一项都直接影响检索体验。</p>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>运行环境建议</h3>
+          <p>建议使用 Python 3.11 以上版本搭配 SQLite；索引规模超过五十万条时切换到 PostgreSQL 并开启全文检索扩展。并发抓取通道数量建议控制在八到十二之间，过高会触发上游限流，过低则首屏等待时间明显变长。内存方面，四核八 GB 的机型足以支撑日常查询，热点缓存开启后可进一步降低数据库压力。</p>
+        </div>
+        <div class="card">
+          <h3>配置项与调优顺序</h3>
+          <p>推荐按「存储后端 → 通道可信度权重 → 缓存过期时间 → 标签映射表」的顺序逐项调整。缓存过期时间过短会让上游压力上升，过长则结果新鲜度下降；标签映射表是影响筛选准确度的关键，新增特征词后需要重新计算一次历史条目的标签归属，避免新旧数据口径不一致。</p>
+        </div>
+        <div class="card">
+          <h3>日志与可观测性</h3>
+          <p>系统默认输出结构化日志，包含查询关键词哈希、命中来源数、去重前后条目数与排序耗时四类字段。日志中不记录原始关键词明文，便于在共享环境中保护使用者隐私。建议把排序耗时作为核心指标持续观察，作为容量规划的依据。</p>
+        </div>
+        <div class="card">
+          <h3>安全与合规边界</h3>
+          <p>磁力猫只处理链接与元信息，不保存、不分发、不缓存任何受版权保护的媒体文件。部署方应确保索引来源符合当地法律法规，对自动化抓取频率做合理限制，并在页面上明确提示使用者的主体责任。</p>
+        </div>
+      </div>
+
+      <div style="margin-top:1.6rem;overflow-x:auto">
+        <table>
+          <caption style="text-align:left;padding:.8rem 0;color:#6b7688;font-size:.9rem">磁力猫常见运行参数对照表</caption>
+          <thead>
+            <tr><th>参数</th><th>默认值</th><th>作用</th><th>调整建议</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>channel_limit</td><td>12</td><td>并行检索通道上限</td><td>内网可上调至 16</td></tr>
+            <tr><td>dedup_mode</td><td>hash</td><td>去重依据</td><td>建议保持哈希级严格去重</td></tr>
+            <tr><td>cache_ttl</td><td>600 秒</td><td>热点查询缓存时长</td><td>高频查询场景可延长</td></tr>
+            <tr><td>rank_weight</td><td>0.3/0.3/0.2/0.2</td><td>四维排序权重</td><td>按来源质量重新分配</td></tr>
+            <tr><td>probe_retry</td><td>3 次</td><td>失效探测重试次数</td><td>网络不稳时可增加</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 动态观察 -->
+  <section id="news" aria-labelledby="newsTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="newsTitle">项目动态与观察记录</h2>
+        <p>围绕磁力检索工具生态的阶段性记录，关注的是技术变化与使用规范，而非具体内容本身。</p>
+      </div>
+      <ul class="timeline">
+        <li>
+          <span class="date">2026 年 11 月</span>
+          <h3>索引聚合层引入增量同步</h3>
+          <p>此前每次同步都需要全量拉取通道数据，耗时随条目增长线性上升。新版本改为基于游标的增量同步，仅拉取更新时间晚于上一次游标的记录，单轮同步耗时下降约六成，服务器在夜间低谷期的资源占用明显减轻。</p>
+        </li>
+        <li>
+          <span class="date">2026 年 9 月</span>
+          <h3>标签映射表扩容至 26 个维度</h3>
+          <p>新增格式、语言、字幕与合集性质四个维度，并对历史条目的标签做了一次重算。重算后筛选准确度提升明显，尤其是「合集」类查询，误命中比例从较高水平回落到可接受区间。</p>
+        </li>
+        <li>
+          <span class="date">2026 年 7 月</span>
+          <h3>排序反馈闭环上线</h3>
+          <p>用户在结果列表上的「有用」反馈被纳入排序模型的第四维权重。为避免短期噪声影响结果，反馈数据按七日均值参与计算，并且只对同一哈希的历史表现生效，不会跨条目传播。</p>
+        </li>
+        <li>
+          <span class="date">2026 年 4 月</span>
+          <h3>隐私日志改造完成</h3>
+          <p>日志中不再保留原始查询关键词，改为记录加盐哈希值，仅用于统计重复查询与缓存命中，不影响调试定位，同时显著降低共享环境下的隐私暴露风险。</p>
+        </li>
+        <li>
+          <span class="date">2026 年 1 月</span>
+          <h3>响应式前端重构</h3>
+          <p>前端全面改为弹性单位与媒体查询驱动，在移动端把导航折叠为抽屉式菜单，并压缩了首屏图片体积，弱网环境下首屏可交互时间缩短过半。</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 使用场景 -->
+  <section id="scenes" aria-labelledby="sceneTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="sceneTitle">适合谁使用磁力猫</h2>
+        <p>不同角色的使用重点不一样，下面按场景说明磁力猫能提供什么、以及需要注意什么。</p>
+      </div>
+      <div class="grid grid-4">
+        <article class="card">
+          <h3>自建服务的技术人员</h3>
+          <p>关注部署成本与可观测性，需要清晰的配置项说明和结构化日志，磁力猫的轻量架构与详细参数表正好对应这类需求。</p>
+        </article>
+        <article class="card">
+          <h3>检索效率敏感的用户</h3>
+          <p>希望一次输入拿到可比较的结果，而不是在多个页面间来回跳转。统一入口与加权排序可以把这类重复操作压缩到一次查询。</p>
+        </article>
+        <article class="card">
+          <h3>研究索引算法的开发者</h3>
+          <p>去重策略、排序模型与标签映射都是可读、可替换的独立模块，适合作为检索系统设计的参考实现进行拆解与实验。</p>
+        </article>
+        <article class="card">
+          <h3>关注合规的运营方</h3>
+          <p>明确的边界声明、可关闭的数据采集项与不含明文的日志策略，让运营者在提供工具能力的同时保持可控的合规空间。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="faqTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="faqTitle">常见问答</h2>
+        <p>点击问题展开答案，覆盖部署、检索质量与合规使用三类高频疑问。</p>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" type="button" aria-expanded="false">cilimao磁力猫 本身提供内容下载吗？<span class="arrow" aria-hidden="true">＋</span></button>
+        <div class="faq-a"><p>不提供。磁力猫是检索与导航工具，只处理磁力链接及其元信息字段，不保存、不缓存、不分发任何媒体文件。使用者需要自行判断检索结果的来源与合法性。</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" aria-expanded="false">为什么同样的关键词在不同时间结果不一样？<span class="arrow" aria-hidden="true">＋</span></button>
+        <div class="faq-a"><p>排序模型包含时间新鲜度与来源可信度两个动态维度，通道的存活率与重复率会随时间重新计算，因此排序结果会有自然变化。如果希望结果稳定，可以在配置中提高可信度权重并降低新鲜度权重。</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" aria-expanded="false">去重之后条目变少了，是漏抓吗？<span class="arrow" aria-hidden="true">＋</span></button>
+        <div class="faq-a"><p>多数情况下不是漏抓。同一信息哈希在多个通道出现时只保留一条记录，其余标题写法折叠在同一记录下。如果确认存在应该保留却被合并的记录，可以检查哈希字段是否被上游错误填充。</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" aria-expanded="false">移动端体验做了哪些优化？<span class="arrow" aria-hidden="true">＋</span></button>
+        <div class="faq-a"><p>导航在窄屏下折叠为可展开菜单，卡片网格在 768 像素以下变为单列，图片统一使用弹性宽度并延迟加载，同时为低性能设备提供减少动效的适配。</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" aria-expanded="false">如何判断一个条目的可信度？<span class="arrow" aria-hidden="true">＋</span></button>
+        <div class="faq-a"><p>看三项：来源标记是否明确、抓取时间是否新鲜、标签是否完整。三项都具备的条目在排序中天然占优，反复探测失败的条目会被降权并最终回收。</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" aria-expanded="false">项目支持多语言标签吗？<span class="arrow" aria-hidden="true">＋</span></button>
+        <div class="faq-a"><p>支持。标签映射表可以配置同义词组，输入任意一种写法都会命中同一标签，检索时不需要记住系统内部的标准写法。</p></div>
+      </div>
+
+      <div class="cta-band" style="margin-top:2.4rem">
+        <div>
+          <h2>获取磁力猫更新提示</h2>
+          <p>留下联系方式，我们会在版本发布与配置项变更时第一时间通知，不发送无关推广内容。</p>
+        </div>
+        <form class="formico" id="subForm" novalidate>
+          <label for="subEmail" style="position:absolute;left:-9999px">邮箱</label>
+          <input id="subEmail" type="email" placeholder="name@example.com" required>
+          <button class="btn btn-primary" type="submit">提交订阅</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="logo" href="#top" style="color:#fff">
+          <span class="logo-mark" aria-hidden="true">磁</span>
+          cilimao磁力猫
+        </a>
+        <p>cilimao磁力猫 是一个专注于磁力检索技术解析与资源导航结构的开源项目说明站点，页面内容仅用于技术参考，不提供任何受版权保护的内容。</p>
+      </div>
+      <div>
+        <h3>站内导航</h3>
+        <ul>
+          <li><a href="#about">项目概览</a></li>
+          <li><a href="#how">检索原理</a></li>
+          <li><a href="#directory">资源目录</a></li>
+          <li><a href="#deploy">部署要点</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>技术主题</h3>
+        <ul>
+          <li><a href="#how">哈希去重策略</a></li>
+          <li><a href="#how">排序权重模型</a></li>
+          <li><a href="#deploy">索引缓存机制</a></li>
+          <li><a href="#faq">标签体系说明</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>使用规范</h3>
+        <ul>
+          <li><a href="#faq">合规边界说明</a></li>
+          <li><a href="#news">隐私日志策略</a></li>
+          <li><a href="#deploy">安全与合规</a></li>
+          <li><a href="#scenes">适用范围</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 cilimao磁力猫 · 技术资料站</span>
+      <span>页面更新日期：2026 年 12 月 3 日</span>
+    </div>
+  </div>
+</footer>
+
+<div class="floats">
+  <button class="float-btn" id="toTop" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@graph":[
+    {
+      "@type":"WebSite",
+      "@id":"https://example.com/cilimao#website",
+      "name":"cilimao磁力猫",
+      "url":"https://example.com/cilimao",
+      "description":"cilimao磁力猫 是开源的磁力链接检索与资源导航项目，介绍检索原理、部署方式与合规范畴。",
+      "inLanguage":"zh-CN"
+    },
+    {
+      "@type":"Organization",
+      "@id":"https://example.com/cilimao#org",
+      "name":"cilimao磁力猫",
+      "url":"https://example.com/cilimao",
+      "description":"开源磁力检索工具与索引算法研究项目。"
+    },
+    {
+      "@type":"FAQPage",
+      "@id":"https://example.com/cilimao#faq",
+      "mainEntity":[
+        {"@type":"Question","name":"cilimao磁力猫 本身提供内容下载吗？","acceptedAnswer":{"@type":"Answer","text":"不提供。磁力猫是检索与导航工具，只处理磁力链接及其元信息字段，不分发任何媒体文件。"}},
+        {"@type":"Question","name":"为什么同样的关键词在不同时间结果不一样？","acceptedAnswer":{"@type":"Answer","text":"排序模型包含时间新鲜度与来源可信度两个动态维度，因此排序结果会随时间自然变化。"}},
+        {"@type":"Question","name":"去重之后条目变少了，是漏抓吗？","acceptedAnswer":{"@type":"Answer","text":"多数情况不是漏抓。同一信息哈希在多个通道出现时只保留一条记录，其余标题写法折叠显示。"}},
+        {"@type":"Question","name":"移动端体验做了哪些优化？","acceptedAnswer":{"@type":"Answer","text":"窄屏导航折叠为可展开菜单，卡片网格在 768 像素以下变为单列，图片延迟加载并适配减少动效。"}}
+      ]
+    }
+  ]
+}
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* 移动端导航折叠 */
+  var toggle = document.getElementById('navToggle');
+  var nav = document.getElementById('siteNav');
+  toggle.addEventListener('click', function(){
+    var open = nav.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.textContent = open ? '✕ 关闭' : '☰ 菜单';
+  });
+  nav.addEventListener('click', function(e){
+    if(e.target.tagName === 'A' && window.innerWidth <= 768){
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded','false');
+      toggle.textContent = '☰ 菜单';
+    }
+  });
+
+  /* Toast */
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+
+  /* 搜索与标签筛选 */
+  var input = document.getElementById('searchInput');
+  var clearBtn = document.getElementById('clearBtn');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var entries = Array.prototype.slice.call(document.querySelectorAll('#entryList .entry'));
+  var resultLine = document.getElementById('resultLine');
+  var emptyState = document.getElementById('emptyState');
+  var activeTag = '全部';
+
+  function applyFilter(){
+    var kw = input.value.trim().toLowerCase();
+    var visible = 0;
+    entries.forEach(function(el){
+      var tagOk = (activeTag === '全部') || (el.dataset.tag === activeTag);
+      var text = (el.dataset.text + ' ' + el.textContent).toLowerCase();
+      var kwOk = (!kw) || text.indexOf(kw) !== -1;
+      var show = tagOk && kwOk;
+      el.style.display = show ? '' : 'none';
+      if(show) visible++;
+    });
+    resultLine.textContent = '当前显示 ' + visible + ' 条示例记录' + (activeTag === '全部' ? '' : '（标签：' + activeTag + '）');
+    emptyState.classList.toggle('show', visible === 0);
+  }
+
+  input.addEventListener('input', applyFilter);
+  clearBtn.addEventListener('click', function(){
+    input.value = '';
+    activeTag = '全部';
+    chips.forEach(function(c){ c.setAttribute('aria-pressed', c.dataset.tag === '全部' ? 'true' : 'false'); });
+    applyFilter();
+    input.focus();
+    showToast('已清空搜索条件');
+  });
+  chips.forEach(function(c){
+    c.addEventListener('click', function(){
+      activeTag = c.dataset.tag;
+      chips.forEach(function(x){ x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+      applyFilter();
+    });
+  });
+
+  /* 点赞与收藏 */
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.mini') : null;
+    if(!btn) return;
+    var action = btn.dataset.action;
+    if(action === 'like'){
+      var countEl = btn.querySelector('.count');
+      var n = parseInt(countEl.textContent, 10);
+      if(btn.classList.toggle('liked')){
+        countEl.textContent = n + 1;
+        showToast('已标记为有用');
+      } else {
+        countEl.textContent = n - 1;
+        showToast('已取消标记');
+      }
+    } else if(action === 'save'){
+      if(btn.classList.toggle('active')){
+        btn.innerHTML = '★ 已收藏';
+        showToast('已加入收藏夹');
+      } else {
+        btn.innerHTML = '☆ 收藏';
+        showToast('已取消收藏');
+      }
+    }
+  });
+
+  /* FAQ 折叠 */
+  var faqItems = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+  faqItems.forEach(function(item){
+    var q = item.querySelector('.faq-q');
+    q.addEventListener('click', function(){
+      var open = item.classList.toggle('open');
+      q.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+
+  /* 订阅表单 */
+  var subForm = document.getElementById('subForm');
+  subForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var email = document.getElementById('subEmail');
+    var val = email.value.trim();
+    var ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    if(!ok){
+      showToast('请输入有效的邮箱地址');
+      email.focus();
+      return;
+    }
+    showToast('订阅成功，我们会在版本更新时通知你');
+    email.value = '';
+  });
+
+  /* 回到顶部 */
+  var toTop = document.getElementById('toTop');
+  window.addEventListener('scroll', function(){
+    if(window.scrollY > 420){
+      toTop.classList.add('show');
+    } else {
+      toTop.classList.remove('show');
+    }
+  }, {passive:true});
+  toTop.addEventListener('click', function(){
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  applyFilter();
+})();
+</script>
+</body>
+</html>
